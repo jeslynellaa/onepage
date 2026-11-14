@@ -40,6 +40,14 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials)) {
+            // Only reveal the account's status once the password has been
+            // verified, so it can't be probed with a wrong password.
+            if ($reason = Auth::user()->accessBlockedReason()) {
+                Auth::logout();
+
+                return back()->withErrors(['email' => $reason])->onlyInput('email');
+            }
+
             $request->session()->regenerate();
             return redirect()->intended('dashboard');
         }

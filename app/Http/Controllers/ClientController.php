@@ -275,6 +275,33 @@ class ClientController extends Controller
         return redirect()->back()->with('success', 'Consultant assigned to client.');
     }
 
+    /**
+     * Deactivate or reactivate a client's user account. A deactivated user is
+     * refused at login and signed out on their next request (EnsureAccountIsActive).
+     */
+    public function toggleUserStatus(Company $client, User $user)
+    {
+        if (! Gate::allows('enter-admin')) {
+            abort(403);
+        }
+
+        if ($user->company_id !== $client->id) {
+            abort(404);
+        }
+
+        if ($user->id === auth()->id()) {
+            return redirect()->back()->with('error', 'You cannot deactivate your own account.');
+        }
+
+        $user->update(['active' => ! $user->active]);
+
+        $name = trim("{$user->first_name} {$user->last_name}") ?: $user->username;
+
+        return redirect()->back()->with('success', $user->active
+            ? "{$name}'s account has been reactivated."
+            : "{$name}'s account has been deactivated. They have been signed out.");
+    }
+
     public function revokeConsultant(ClientUser $clientUser)
     {
         if (! Gate::allows('enter-admin')) {

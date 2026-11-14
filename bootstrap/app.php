@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'nocache' => \App\Http\Middleware\NoCache::class,
             'client-context' => \App\Http\Middleware\ResolveClientContext::class,
             'demo-guard' => \App\Http\Middleware\DemoGuard::class,
+            'active-account' => \App\Http\Middleware\EnsureAccountIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

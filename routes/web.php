@@ -53,9 +53,9 @@ Route::get('/demo/{company}/enter', [DemoController::class, 'enter'])
 
 Route::get('/auth-check', function () {
     return response()->json(['ok' => true]);
-})->middleware('auth');
+})->middleware(['auth', 'active-account']);
 
-Route::middleware(['auth', 'nocache', 'client-context', 'demo-guard'])->group(function () {
+Route::middleware(['auth', 'active-account', 'nocache', 'client-context', 'demo-guard'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::post('/demo/switch', [DemoController::class, 'switchPersona'])->name('demo.switch');
@@ -172,6 +172,7 @@ Route::middleware(['auth', 'nocache', 'client-context', 'demo-guard'])->group(fu
     Route::post('/admin/clients/{client}/sections', [ClientController::class, 'storeSection'])->name('admin.client.sections.store');
     Route::put('/admin/clients/{client}/sections/{section}', [ClientController::class, 'updateSection'])->name('admin.client.sections.update');
 
+    Route::put('/admin/clients/{client}/users/{user}/status', [ClientController::class, 'toggleUserStatus'])->name('admin.client.users.status');
     Route::post('/admin/clients/{client}/invite', [ClientController::class, 'invite'])->name('admin.client.invite');
     Route::post('/invitations/{invitation}/send', [ClientController::class, 'send'])->name('admin.client.send-invite');
 

@@ -64,7 +64,9 @@ class Company extends Model
 
     public function isSubscriptionActive(): bool
     {
-        if ($this->subscription_status !== 'active') {
+        // The client forms save "Active"/"Inactive", while seeders and the demo
+        // provisioner use lowercase, so compare case-insensitively.
+        if (strcasecmp(trim((string) $this->subscription_status), 'active') !== 0) {
             return false;
         }
 

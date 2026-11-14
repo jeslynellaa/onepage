@@ -39,11 +39,34 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'active' => 'boolean',
         ];
     }
     
     public function company() {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Why this user may not use the app right now, or null if they may.
+     * Checked at login and on every authenticated request (EnsureAccountIsActive).
+     *
+     * The host company (id 1) is never locked out by its subscription, and demo
+     * companies are left to DemoGuard, which has its own expiry handling.
+     */
+    public function accessBlockedReason(): ?string
+    {
+        if (! $this->active) {
+            return 'Your account has been deactivated. Contact your company\'s admin for help.';
+        }
+
+        $company = $this->company;
+
+        if ($company && $company->id !== 1 && ! $company->is_demo && ! $company->isSubscriptionActive()) {
+            return 'Your company\'s subscription is inactive. Contact your company\'s admin for help.';
+        }
+
+        return null;
     }
 
     public function logs() {

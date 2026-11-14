@@ -184,22 +184,49 @@
                         <th class="text-left">Role</th>
                         <th>Email</th>
                         <th>Username</th>
+                        <th>Status</th>
                         <th class="rounded-tr-xl"></th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($userAccounts as $key => $user)
-                    <tr class="p-2">
+                    <tr class="p-2 {{ $user->active ? '' : 'text-gray-400' }}">
                         <td>{{$key+1}}</td>
                         <td>{{$user->first_name}} {{$user->last_name}}</td>
                         <td class="capitalize">{{$user->role}}</td>
                         <td>{{$user->email}}</td>
                         <td>{{$user->username}}</td>
-                        <td></td>
+                        <td class="text-center">
+                            @if ($user->active)
+                                <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-xs font-semibold">Active</span>
+                            @else
+                                <span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs font-semibold">Inactive</span>
+                            @endif
+                        </td>
+                        <td>
+                            @unless ($user->id === auth()->id())
+                                <form method="POST" action="{{ route('admin.client.users.status', [$client->id, $user->id]) }}"
+                                      onsubmit="return confirm(@js($user->active
+                                          ? "Deactivate {$user->first_name} {$user->last_name}? They will be signed out and unable to log in."
+                                          : "Reactivate {$user->first_name} {$user->last_name}? They will be able to log in again."));">
+                                    @csrf
+                                    @method('PUT')
+                                    @if ($user->active)
+                                        <button type="submit" class="text-red-500 hover:text-red-700 cursor-pointer duration-300" title="Deactivate account">
+                                            <i class="fa-solid fa-user-slash"></i>
+                                        </button>
+                                    @else
+                                        <button type="submit" class="text-green-600 hover:text-green-800 cursor-pointer duration-300" title="Reactivate account">
+                                            <i class="fa-solid fa-user-check"></i>
+                                        </button>
+                                    @endif
+                                </form>
+                            @endunless
+                        </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="italic text-center">No Users</td>
+                        <td colspan="7" class="italic text-center">No Users</td>
                     </tr>
                     @endforelse
                 </tbody>
