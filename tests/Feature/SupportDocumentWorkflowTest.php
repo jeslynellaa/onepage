@@ -210,8 +210,19 @@ class SupportDocumentWorkflowTest extends TestCase
         $this->actingAs($this->approver)
             ->put(route('document.support_document.approveOrNot', $revision), ['decision' => 'pass']);
 
-        $this->assertSame('Superseded', $active->fresh()->status);
+        // Approval alone doesn't replace the revision in force: it stays Active until the
+        // Document Controller issues the new one, so there is never a gap with nothing in force.
+        $this->assertSame('Active', $active->fresh()->status);
+        $this->assertSame('Pending Code', $revision->fresh()->status);
         $this->assertSame('1', (string) $revision->fresh()->revision_number);
+
+        $this->actingAs($this->controller)
+            ->put(route('document.support_document.assignCode', $revision), ['document_code' => 'WI-PUR-01', 'revision_number' => '1'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Superseded', $active->fresh()->status);
+        $this->assertSame('Active', $revision->fresh()->status);
+        $this->assertNotNull($revision->fresh()->effective_date);
     }
 
     public function test_archiving_soft_deletes_only_the_support_document(): void

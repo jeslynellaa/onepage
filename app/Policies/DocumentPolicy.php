@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\ClientUser;
 use App\Models\Document;
 use App\Models\User;
+use App\Support\DocumentRevisions;
 use Illuminate\Auth\Access\Response;
 
 class DocumentPolicy
@@ -35,7 +36,8 @@ class DocumentPolicy
      */
     public function view(User $user, Document $document): bool
     {
-        return true;
+        // The Active revision is open to all; drafts only to the people working on them.
+        return DocumentRevisions::canView($user, $document, fn () => $this->isAssignedConsultant($user, $document->company_id));
     }
 
     /**

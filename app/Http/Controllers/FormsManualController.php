@@ -7,6 +7,7 @@ use App\Models\Section;
 use App\Models\Form;
 use App\Models\User;
 use App\Services\DocumentWorkflowNotifier;
+use App\Support\DocumentRevisions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -44,16 +45,14 @@ class FormsManualController extends Controller
     {
         $sectionId = $request->input('sectionId');
 
-        $items = Form::where('section_id', $sectionId)
+        $revisions = Form::with('section')
+            ->where('section_id', $sectionId)
             ->orderBy('code')
-            ->orderByDesc('created_at')
-            ->get()
-            ->unique('code')
-            ->values();
+            ->get();
 
         return response()->json([
             'csrf' => csrf_token(),
-            'items' => $items->map(function ($doc) {
+            'items' => DocumentRevisions::listRows($revisions, function (Form $doc) {
                 return [
                     'id' => $doc->id,
                     'title' => $doc->title,
@@ -145,6 +144,10 @@ class FormsManualController extends Controller
 
     public function view(Form $doc)
     {
+        if ($redirect = DocumentRevisions::redirectIfHidden($doc, 'document.forms.view')) {
+            return $redirect;
+        }
+
         $canEdit = $this->isEditable($doc) && auth()->user()->can('update', $doc);
 
         return view('document.forms_manual.view', compact('doc', 'canEdit'));
@@ -167,7 +170,7 @@ class FormsManualController extends Controller
     /**
      * Editing a Draft / sent-back form updates it in place. Editing an Active form starts
      * a new Draft revision under the same code; the Active one stays in force until the new
-     * revision is approved (approveOrNot supersedes it by code).
+     * revision is issued (assignCode supersedes it by code).
      */
     public function update(Request $request, Form $doc)
     {
@@ -383,25 +386,12 @@ class FormsManualController extends Controller
                     ? (int) $latestActive->revision_number + 1
                     : 0;
 
-                if ($latestActive) {
-                    $latestActive->update(['status' => 'Superseded']);
-
-                    ActivityLog::create([
-                        'action' => 'superseded',
-                        'description' => 'Form ('. $latestActive->code .') revision '. $latestActive->revision_number .' has been superseded by revision '. $newRevisionNumber,
-                        'document_id' => $latestActive->id,
-                        'document_type' => 'form',
-                        'user_id' => auth()->id(),
-                        'status_from' => 'Active',
-                        'status_to' => 'Superseded'
-                    ]);
-                }
-
+                // The current revision stays Active until this one is issued (assignCode
+                // supersedes it then), so staff are never left without a version in force.
                 $newStatus = 'Pending Code';
                 $doc->update([
                     'status' => $newStatus,
                     'revision_number' => $newRevisionNumber,
-                    'effective_date' => now()->toDateString(),
                 ]);
                 $successMessage = 'Document has been approved.';
             } else {
@@ -448,11 +438,17 @@ class FormsManualController extends Controller
         DB::beginTransaction();
 
         try {
-            $doc->update([
+            $previousCode = $doc->code;
+            $doc->fill([
                 'code' => $validated['document_code'],
                 'revision_number' => $validated['revision_number'],
                 'status' => 'Active',
+                'effective_date' => now()->toDateString(),
             ]);
+
+            // Issuing this revision is what replaces the one in force.
+            DocumentRevisions::supersedePrevious($doc, $previousCode, 'form', 'Form');
+            $doc->save();
 
             ActivityLog::create([
                 'action' => 'assigned code',

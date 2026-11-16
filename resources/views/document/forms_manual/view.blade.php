@@ -21,6 +21,7 @@
             :suggested-revision="$doc->revision_number"
             :archive-url="$user->can('delete', $doc) ? route('document.forms.destroy', $doc) : null"
         />
+        <x-revision-notice class="mb-4" :doc="$doc" route="document.forms.view" />
         <div class="bg-white shadow rounded-3xl p-8">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 w-full">
                 <div class="md:col-span-8">

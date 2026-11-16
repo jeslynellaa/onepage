@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\ClientUser;
 use App\Models\Form;
 use App\Models\User;
+use App\Support\DocumentRevisions;
 
 class FormPolicy
 {
@@ -34,7 +35,8 @@ class FormPolicy
      */
     public function view(User $user, Form $form): bool
     {
-        return true;
+        // The Active revision is open to all; drafts only to the people working on them.
+        return DocumentRevisions::canView($user, $form, fn () => $this->isAssignedConsultant($user, $form->company_id));
     }
 
     /**

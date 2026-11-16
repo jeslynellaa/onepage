@@ -191,8 +191,19 @@ class FormWorkflowTest extends TestCase
         $this->actingAs($this->approver)
             ->put(route('document.forms.approveOrNot', $revision), ['decision' => 'pass']);
 
-        $this->assertSame('Superseded', $active->fresh()->status);
+        // Approval alone doesn't replace the revision in force: it stays Active until the
+        // Document Controller issues the new one, so there is never a gap with nothing in force.
+        $this->assertSame('Active', $active->fresh()->status);
+        $this->assertSame('Pending Code', $revision->fresh()->status);
         $this->assertSame('1', (string) $revision->fresh()->revision_number);
+
+        $this->actingAs($this->controller)
+            ->put(route('document.forms.assignCode', $revision), ['document_code' => 'FRM-PUR-01', 'revision_number' => '1'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Superseded', $active->fresh()->status);
+        $this->assertSame('Active', $revision->fresh()->status);
+        $this->assertNotNull($revision->fresh()->effective_date);
     }
 
     public function test_archiving_requires_justification_and_soft_deletes(): void

@@ -69,8 +69,19 @@ class DocumentPdfService
         // Update total pages in DB
         $doc->update(['pages' => $canvas->get_page_count()]);
 
+        // A printed or downloaded copy of a revision that isn't in force must say so on every page.
+        $watermark = match ($doc->status) {
+            'Active' => null,
+            'Superseded' => 'SUPERSEDED',
+            default => 'DRAFT - NOT FOR USE',
+        };
+
         // 4. Page Numbering Script
-        $canvas->page_script(function ($pageNumber, $pageCount, $canvas, $fontMetrics) use ($font, $size) {
+        $canvas->page_script(function ($pageNumber, $pageCount, $canvas, $fontMetrics) use ($font, $size, $watermark) {
+            if ($watermark) {
+                $this->drawWatermark($canvas, $fontMetrics->get_font($font, 'bold'), $fontMetrics, $watermark);
+            }
+
             $selectedFont = $fontMetrics->get_font($font, "normal");
             $x = 455;
             $y = 111;
@@ -251,6 +262,34 @@ class DocumentPdfService
             'stepBreakpoints' => $breakpoints,
             'forceSignatoryBreak' => $forceSignatoryBreak,
         ];
+    }
+
+    /** Large faint diagonal text across the middle of the page, rising left to right. */
+    private function drawWatermark($canvas, $font, $fontMetrics, string $text): void
+    {
+        $fontSize = 52;
+        $halfWidth = $fontMetrics->getTextWidth($text, $font, $fontSize) / 2;
+        $diagonal = cos(deg2rad(45));
+
+        // text() drops the baseline by the font's raw height (get_font_height() without the
+        // height ratio), so add that back, then lift by half a capital so the letters, not
+        // the baseline, sit on the page centre.
+        $dropped = $fontMetrics->getFontHeight($font, $fontSize) / $canvas->get_dompdf()->getOptions()->getFontHeightRatio();
+        $halfCap = $fontSize * 0.36 * $diagonal;
+
+        $canvas->set_opacity(0.13);
+        $canvas->text(
+            $canvas->get_width() / 2 - $halfWidth * $diagonal + $halfCap,
+            $canvas->get_height() / 2 + $halfWidth * $diagonal + $halfCap - $dropped,
+            $text,
+            $font,
+            $fontSize,
+            [0.75, 0.1, 0.1],
+            0.0,
+            0.0,
+            -45
+        );
+        $canvas->set_opacity(1);
     }
 
     private function storageFilePath(?string $path): ?string

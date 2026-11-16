@@ -7,6 +7,7 @@ use App\Models\Section;
 use App\Models\SupportDocument;
 use App\Models\User;
 use App\Services\DocumentWorkflowNotifier;
+use App\Support\DocumentRevisions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -46,16 +47,14 @@ class SupportDocumentController extends Controller
     {
         $sectionId = $request->input('sectionId');
 
-        $items = SupportDocument::where('section_id', $sectionId)
+        $revisions = SupportDocument::with('section')
+            ->where('section_id', $sectionId)
             ->orderBy('code')
-            ->orderByDesc('created_at')
-            ->get()
-            ->unique('code')
-            ->values();
+            ->get();
 
         return response()->json([
             'csrf' => csrf_token(),
-            'items' => $items->map(function ($doc) {
+            'items' => DocumentRevisions::listRows($revisions, function (SupportDocument $doc) {
                 return [
                     'id' => $doc->id,
                     'title' => $doc->title,
@@ -154,6 +153,10 @@ class SupportDocumentController extends Controller
 
     public function view(SupportDocument $doc)
     {
+        if ($redirect = DocumentRevisions::redirectIfHidden($doc, 'document.support_document.view')) {
+            return $redirect;
+        }
+
         $canEdit = $this->isEditable($doc) && auth()->user()->can('update', $doc);
 
         return view('document.support_documents.view', compact('doc', 'canEdit'));
@@ -180,7 +183,7 @@ class SupportDocumentController extends Controller
     /**
      * Editing a Draft / sent-back document updates it in place. Editing an Active document starts
      * a new Draft revision under the same code; the Active one stays in force until the new
-     * revision is approved (approveOrNot supersedes it by code).
+     * revision is issued (assignCode supersedes it by code).
      */
     public function update(SupportDocument $doc, Request $request)
     {
@@ -405,25 +408,12 @@ class SupportDocumentController extends Controller
                     ? (int) $latestActive->revision_number + 1
                     : 0;
 
-                if ($latestActive) {
-                    $latestActive->update(['status' => 'Superseded']);
-
-                    ActivityLog::create([
-                        'action' => 'superseded',
-                        'description' => 'Support Document ('. $latestActive->code .') revision '. $latestActive->revision_number .' has been superseded by revision '. $newRevisionNumber,
-                        'document_id' => $latestActive->id,
-                        'document_type' => 'support_document',
-                        'user_id' => auth()->id(),
-                        'status_from' => 'Active',
-                        'status_to' => 'Superseded'
-                    ]);
-                }
-
+                // The current revision stays Active until this one is issued (assignCode
+                // supersedes it then), so staff are never left without a version in force.
                 $newStatus = 'Pending Code';
                 $doc->update([
                     'status' => $newStatus,
                     'revision_number' => $newRevisionNumber,
-                    'effective_date' => now()->toDateString(),
                 ]);
                 $successMessage = 'Document has been approved.';
             } else {
@@ -470,11 +460,17 @@ class SupportDocumentController extends Controller
         DB::beginTransaction();
 
         try {
-            $doc->update([
+            $previousCode = $doc->code;
+            $doc->fill([
                 'code' => $validated['document_code'],
                 'revision_number' => $validated['revision_number'],
                 'status' => 'Active',
+                'effective_date' => now()->toDateString(),
             ]);
+
+            // Issuing this revision is what replaces the one in force.
+            DocumentRevisions::supersedePrevious($doc, $previousCode, 'support_document', 'Support Document');
+            $doc->save();
 
             ActivityLog::create([
                 'action' => 'assigned code',

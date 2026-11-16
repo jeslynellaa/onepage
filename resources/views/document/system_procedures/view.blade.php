@@ -23,6 +23,7 @@
             :reject-needs-reason="true"
             :reject-is-final="true"
         />
+        <x-revision-notice class="mb-4" :doc="$doc" route="document.system_procedures.view_pdf" />
         <div class="flex flex-col lg:flex-row gap-4">
             <div class="w-full lg:w-2/3">
                 @if($userDistribution && (!$userDistribution->received_at || !$userDistribution->oriented_and_retrieved_at))

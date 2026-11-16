@@ -21,6 +21,7 @@ use App\Services\DocumentPdfService;
 use App\Services\DocumentWordService;
 use App\Services\DocumentWorkflowNotifier;
 use App\Support\CompanyContext;
+use App\Support\DocumentRevisions;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -234,6 +235,10 @@ class DocumentController extends Controller
 
     public function sp_view(Document $doc)
     {
+        if ($redirect = DocumentRevisions::redirectIfHidden($doc, 'document.system_procedures.view_pdf')) {
+            return $redirect;
+        }
+
         $reviewComments = $doc->comments()
             ->with('user')
             ->where('stage', 'review')
@@ -616,29 +621,11 @@ class DocumentController extends Controller
                     ? $latestActive->revision_number + 1
                     : 0;                // For newly created procedures, revision no will start at 0
 
-                // Supersede the old active document
-                if ($latestActive) {
-                    $latestActive->update([
-                        'status' => 'Superseded',
-                    ]);
-
-                    // Log the superseded document
-                    ActivityLog::create([
-                        'action' => 'superseded',
-                        'description' => 'System Procedure document ('. $latestActive->code .') revision '. $latestActive->revision_number .' has been superseded by revision '. $newRevisionNumber,
-                        'document_id' => $latestActive->id,
-                        'document_type' => 'system_procedure',
-                        'user_id' => auth()->id(),
-                        'status_from' => 'Active',
-                        'status_to' => 'Superseded'
-                    ]);
-                }
-
-                // ✅ Activate the new document
+                // The current revision stays Active until this one is issued (assignCode
+                // supersedes it then), so staff are never left without a version in force.
                 $doc->update([
                     'status' => 'Pending Code',
                     'revision_number' => $newRevisionNumber,
-                    'effective_date' => now()->toDateString(), // YYYY-MM-DD
                 ]);
                 $successMessage = 'Document has been approved.';
             }else{
@@ -701,9 +688,15 @@ class DocumentController extends Controller
         DB::beginTransaction();
 
         try {
+            $previousCode = $doc->code;
+
             $doc->code = $validated['document_code'];
             $doc->revision_number = $validated['revision_number'];
             $doc->status = 'Active';
+            $doc->effective_date = now()->toDateString();
+
+            // Issuing this revision is what replaces the one in force.
+            DocumentRevisions::supersedePrevious($doc, $previousCode, 'system_procedure', 'System Procedure document');
             $doc->save();
 
             ActivityLog::create([
@@ -765,16 +758,14 @@ class DocumentController extends Controller
     {
         $sectionId = $request->input('sectionId');
 
-        $items = Document::where('section_id', $sectionId)
+        $revisions = Document::with('section')
+            ->where('section_id', $sectionId)
             ->orderBy('code')
-            ->orderByDesc('created_at')
-            ->get()
-            ->unique('code')
-            ->values();
+            ->get();
 
         return response()->json([
             'csrf' => csrf_token(),
-            'items' => $items->map(function ($doc) {
+            'items' => DocumentRevisions::listRows($revisions, function (Document $doc) {
                 return [
                     'id' => $doc->id,
                     'title' => $doc->title,
@@ -808,7 +799,7 @@ class DocumentController extends Controller
             }),
         ]);
     }
-    
+
     public function sp_document_history($code)
     {
         $revhistory = Document::where('code', $code)->orderBy('created_at')->get();
@@ -890,6 +881,10 @@ class DocumentController extends Controller
 
     public function preview(Document $doc, DocumentPdfService $pdfService)
     {
+        if ($redirect = DocumentRevisions::redirectIfHidden($doc, 'document.system_procedures.sp_preview')) {
+            return $redirect;
+        }
+
         $pdf = $pdfService->generate($doc);
 
         $filename = preg_replace('/[^A-Za-z0-9\- ]+/', '', $doc->title) . '.pdf';
@@ -914,6 +909,8 @@ class DocumentController extends Controller
 
     public function sp_pdf_view(Document $doc, DocumentPdfService $pdfService)
     {
+        Gate::authorize('view', $doc);
+
         $pdf = $pdfService->generate($doc);
 
         return $pdf->stream();

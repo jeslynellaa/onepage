@@ -446,6 +446,11 @@
                     itemsTable += `<tr><td colspan="6" class="text-center py-8 text-gray-400 italic font-medium">No documents currently in this section.</td></tr>`;
                 } else {
                     data.items.forEach((details) => {
+                        // Staff see that a revision is in progress, but not the draft itself.
+                        if (details.kind === 'notice') {
+                            itemsTable += revisionNoticeRow(details);
+                            return;
+                        }
                         formItems[details.id] = details;
                         let statusColor = details.status === 'Active' ? 'bg-[#3de3b1]/10 text-[#2db68e]' : 'bg-gray-100 text-gray-500';
                         if (details.status.includes('Review') || details.status.includes('Approval')) {
@@ -453,10 +458,11 @@
                         }
 
                         itemsTable += `
-                            <tr class="hover:bg-white transition-colors group">
+                            <tr class="hover:bg-white transition-colors group ${revisionRowClass(details)}">
                                 <td class="px-4 py-4">
                                     <div class="flex flex-col">
                                         <span class="font-bold text-gray-800 uppercase tracking-tight">${details.title}</span>
+                                        ${revisionTag(details)}
                                         <span class="text-[9pt] text-gray-400 font-medium">${details.pages>1 ? details.pages + ' pages' : details.pages == 1 ? details.pages + ' page' : ''}</span>
                                     </div>
                                 </td>
@@ -775,5 +781,6 @@
                 });
             });
         </script>
+        @include('document.partials.revision-rows-js')
     </x-slot:scripts>
 </x-layout>
