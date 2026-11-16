@@ -69,10 +69,21 @@ class User extends Authenticatable
         return null;
     }
 
+    /**
+     * Whether this user may assign a section's process owner, reviewer and approver. Those roles
+     * decide who can submit, review and approve documents, so it's limited to the company's
+     * Admin and Document Controller, and an FCU consultant working inside a client's space.
+     */
+    public function canManageSections(): bool
+    {
+        return in_array($this->role, ['Admin', 'Document Controller'], true)
+            || \App\Support\CompanyContext::isConsultantMode();
+    }
+
     public function logs() {
         return $this->hasMany(ActivityLog::class, 'user_id');
     }
-    
+
     public function fullname()
     {
         $middle = $this->middle_name ? ' ' . $this->middle_name : '';

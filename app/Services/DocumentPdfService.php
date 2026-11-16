@@ -13,9 +13,10 @@ class DocumentPdfService
         $steps = $doc->steps;
         $definitionOfTerms = $doc->definitionOfTerms;
 
-        $submitted = $doc->logs->firstWhere('action', 'submitted for review');
-        $passed = $doc->logs->firstWhere('action', 'review passed');
-        $approved = $doc->logs->firstWhere('action', 'approved');
+        $signatories = $doc->signatories();
+        $submitted = $signatories['prepared']['log'];
+        $passed = $signatories['reviewed']['log'];
+        $approved = $signatories['approved']['log'];
 
         $color = $doc->company->hex_code;
         $text_color = $this->getTextColorForBackground($color);
@@ -26,9 +27,9 @@ class DocumentPdfService
         // Section signatories can be unassigned ("Not set"), so every lookup is null-safe.
 
         $logo = $this->storageFilePath($doc->company->logo_path);
-        $owner_sign = $this->storageFilePath($doc->section?->processOwner?->signature_path);
-        $reviewer_sign = $this->storageFilePath($doc->section?->reviewer?->signature_path);
-        $approver_sign = $this->storageFilePath($doc->section?->approver?->signature_path);
+        $owner_sign = $this->storageFilePath($signatories['prepared']['user']?->signature_path);
+        $reviewer_sign = $this->storageFilePath($signatories['reviewed']['user']?->signature_path);
+        $approver_sign = $this->storageFilePath($signatories['approved']['user']?->signature_path);
 
         if (app()->environment('production')) {
             $connector = public_path('img/flowchart-connector.png');
@@ -58,7 +59,7 @@ class DocumentPdfService
         $forceSignatoryBreak = $layout['forceSignatoryBreak'];
 
         // 1️⃣ Load your Blade view into Dompdf
-        $pdf = Pdf::loadView('pdf.system_procedure', compact('doc', 'steps', 'definitionOfTerms', 'stepBreakpoints', 'forceSignatoryBreak', 'uniqueInputs', 'uniqueOutputs', 'connector', 'submitted', 'passed', 'approved', 'owner_sign', 'reviewer_sign', 'approver_sign', 'logo', 'color', 'text_color', 'font'))->setPaper($size, 'portrait');
+        $pdf = Pdf::loadView('pdf.system_procedure', compact('doc', 'steps', 'definitionOfTerms', 'stepBreakpoints', 'forceSignatoryBreak', 'uniqueInputs', 'uniqueOutputs', 'connector', 'signatories', 'submitted', 'passed', 'approved', 'owner_sign', 'reviewer_sign', 'approver_sign', 'logo', 'color', 'text_color', 'font'))->setPaper($size, 'portrait');
 
         // 3. Render and Page Counting
         $pdf->output();

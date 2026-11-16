@@ -61,6 +61,43 @@ class Document extends Model
         return $this->hasOne(DocumentDistribution::class)->where('user_id', auth()->id());
     }
 
+    /**
+     * Who prepared, reviewed and approved this revision. Each one is the user on the workflow log
+     * entry for that step, not the section's current role holder, so reassigning a section's
+     * roles later doesn't change the names and signatures on documents already signed. A step
+     * that hasn't happened yet shows the current holder, who is the person due to sign it.
+     *
+     * @return array{prepared: array, reviewed: array, approved: array} each with log, user, position
+     */
+    public function signatories(): array
+    {
+        // Log ids overlap with the other document types', so filter on the type too.
+        $logs = $this->logs()
+            ->where('document_type', 'system_procedure')
+            ->with('user')
+            ->orderBy('performed_at')
+            ->orderBy('id')
+            ->get();
+
+        // A document sent back for revision is submitted more than once; the latest one counts.
+        $stage = function (string $action, ?User $holder, ?string $fixedPosition, string $fallbackPosition) use ($logs) {
+            $log = $logs->where('action', $action)->last();
+            $user = $log?->user ?? $holder;
+
+            return [
+                'log' => $log,
+                'user' => $user,
+                'position' => $fixedPosition ?? $user?->position ?? $fallbackPosition,
+            ];
+        };
+
+        return [
+            'prepared' => $stage('submitted for review', $this->section?->processOwner, 'Process Owner', 'Process Owner'),
+            'reviewed' => $stage('review passed', $this->section?->reviewer, null, 'Reviewer'),
+            'approved' => $stage('approved', $this->section?->approver, null, 'Approver'),
+        ];
+    }
+
     protected static function booted()
     {
         static::addGlobalScope(new CompanyScope);

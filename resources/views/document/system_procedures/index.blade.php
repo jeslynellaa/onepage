@@ -211,6 +211,7 @@
                             </td>
 
                             <td class="px-4 py-4 text-right">
+                                @if(auth()->user()->canManageSections())
                                 <button type="button" class="h-8 w-8 rounded-lg text-gray-400 hover:text-[#575df9] hover:bg-white hover:shadow-sm transition"
                                 onclick="openEditModal(
                                     {{ $section->id }},
@@ -225,6 +226,7 @@
                                 )">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
+                                @endif
                             </td>
                         </tr>
                         @endforeach

@@ -728,6 +728,8 @@ class DocumentController extends Controller
 
     public function destroy(Request $request, Document $doc)
     {
+        Gate::authorize('delete', $doc);
+
         $request->validate([
             'delete_justification' => 'required|string|min:10'
         ]);
@@ -809,7 +811,11 @@ class DocumentController extends Controller
     
     public function sp_document_history($code)
     {
-        $revhistory = Document::where('code', $code)->get();
+        $revhistory = Document::where('code', $code)->orderBy('created_at')->get();
+        abort_if($revhistory->isEmpty(), 404);
+
+        Gate::authorize('viewRevisionHistory', $revhistory->first());
+
         return view('document.system_procedures.revision_history', compact('revhistory'));
     }
 

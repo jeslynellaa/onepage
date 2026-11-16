@@ -506,8 +506,8 @@
                                 style="height: 35px;" >
                             <span style="font-style: italic;">(e-signed)</span><br>
                         @endif
-                        <strong>{{ $doc->section?->processOwner?->fullname() ?? 'Not set' }}</strong> <br>
-                        Process Owner
+                        <strong>{{ $signatories['prepared']['user']?->fullname() ?? 'Not set' }}</strong> <br>
+                        {{ $signatories['prepared']['position'] }}
                     </td>
                     <td style="height: 70px; vertical-align: bottom;">
                         @if($passed && $reviewer_sign)
@@ -517,8 +517,8 @@
                         @else
 
                         @endif
-                        <strong>{{ $doc->section?->reviewer?->fullname() ?? 'Not set' }}</strong><br>
-                        {{ $doc->section?->reviewer?->position ?? 'Reviewer' }}
+                        <strong>{{ $signatories['reviewed']['user']?->fullname() ?? 'Not set' }}</strong><br>
+                        {{ $signatories['reviewed']['position'] }}
                     </td>
                     <td style="height: 70px; vertical-align: bottom;">
                         @if($approved && $approver_sign)
@@ -528,8 +528,8 @@
                         @else
 
                         @endif
-                        <strong>{{ $doc->section?->approver?->fullname() ?? 'Not set' }}</strong><br>
-                        {{ $doc->section?->approver?->position ?? 'Approver' }}
+                        <strong>{{ $signatories['approved']['user']?->fullname() ?? 'Not set' }}</strong><br>
+                        {{ $signatories['approved']['position'] }}
                     </td>
                 </tr>
                 <tr>

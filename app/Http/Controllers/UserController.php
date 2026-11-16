@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -26,13 +27,27 @@ class UserController extends Controller
         return response()->json($users);
     }
 
+    /**
+     * A profile carries the user's e-signature and the email their password resets go to, so
+     * only its owner may view or change it. User has no CompanyScope, so without this any
+     * logged-in user could open or edit anyone's profile, in any company, by changing the id.
+     */
+    private function authorizeOwnProfile(User $user): void
+    {
+        abort_unless($user->is(auth()->user()), 403);
+    }
+
     public function profile(User $user)
     {
+        $this->authorizeOwnProfile($user);
+
         return view('profile.edit', compact('user'));
     }
 
     public function update(User $user, Request $request)
     {
+        $this->authorizeOwnProfile($user);
+
         $validated = $request->validate([
             'first_name' => ['required'],
             'middle_name' => ['nullable'],
@@ -53,9 +68,9 @@ class UserController extends Controller
 
         if ($request->hasFile('signature'))
         {
-            if ($user->signature_path) {
-                Storage::disk('public')->delete($user->signature_path);
-            }
+            // The previous image is kept, not deleted, so the log below can always show which
+            // signature file was on record before and after the change.
+            $oldPath = $user->signature_path;
 
             $path = $request->file('signature')->store(
                 'signatures',
@@ -65,6 +80,15 @@ class UserController extends Controller
             $user->update([
                 'signature_path' => $path
             ]);
+
+            ActivityLog::create([
+                'action' => $oldPath ? 'replaced signature' : 'uploaded signature',
+                'description' => $user->fullname().($oldPath ? ' replaced their e-signature.' : ' uploaded their e-signature.'),
+                'remarks' => 'Previous file: '.($oldPath ?? 'none').'; new file: '.$path,
+                'document_id' => $user->id,
+                'document_type' => 'user',
+                'user_id' => auth()->id(),
+            ]);
         }
 
         return redirect()->back()->with('success', 'Profile updated.');
@@ -72,6 +96,8 @@ class UserController extends Controller
 
     public function updatePassword(User $user, Request $request)
     {
+        $this->authorizeOwnProfile($user);
+
         $request->validate([
             'current_password' => ['required'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],

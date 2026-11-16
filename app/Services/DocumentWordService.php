@@ -322,29 +322,12 @@ class DocumentWordService
 
     private function addSignatories($section, Document $doc): void
     {
-        // $doc->logs isn't limited to System Procedures, and ids overlap with the other document types.
-        $logs = $doc->logs()->where('document_type', 'system_procedure')->get();
-        $sectionRoles = $doc->section;
+        $signatories = $doc->signatories();
 
         $columns = [
-            [
-                'heading' => 'Prepared By:',
-                'user' => $sectionRoles?->processOwner,
-                'position' => 'Process Owner',
-                'log' => $logs->firstWhere('action', 'submitted for review'),
-            ],
-            [
-                'heading' => 'Reviewed By:',
-                'user' => $sectionRoles?->reviewer,
-                'position' => $sectionRoles?->reviewer?->position ?? 'Reviewer',
-                'log' => $logs->firstWhere('action', 'review passed'),
-            ],
-            [
-                'heading' => 'Approved By:',
-                'user' => $sectionRoles?->approver,
-                'position' => $sectionRoles?->approver?->position ?? 'Approver',
-                'log' => $logs->firstWhere('action', 'approved'),
-            ],
+            ['heading' => 'Prepared By:'] + $signatories['prepared'],
+            ['heading' => 'Reviewed By:'] + $signatories['reviewed'],
+            ['heading' => 'Approved By:'] + $signatories['approved'],
         ];
 
         $third = (int) ($this->contentWidth / 3);
