@@ -153,7 +153,13 @@
                 <label for="signature" class="block font-medium mb-1 text-xs uppercase">
                     <i class="fa-solid fa-signature mr-1"></i>Upload Signature (PNG only)
                 </label>
-                <img src="{{ asset('storage/'.$user->signature_path)}}" alt="signature" class="mx-auto w-80 rounded">
+                @if ($user->signature_path)
+                    <img src="{{ asset('storage/'.$user->signature_path)}}" alt="signature" class="mx-auto w-80 rounded">
+                @else
+                    <div class="mx-auto w-80 rounded-2xl border border-dashed border-gray-300 py-6 text-center text-sm text-gray-500">
+                        <i class="fa-solid fa-signature mr-1"></i>No signature uploaded yet
+                    </div>
+                @endif
 
                 <input type="file" name="signature" id="signature" accept="image/png" class="w-full text-sm text-gray-700 !rounded-2xl border-gray-700 mb-0
                         file:mr-4 file:py-2 file:px-4
