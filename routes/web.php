@@ -11,6 +11,7 @@ use App\Http\Controllers\DemoController;
 use App\Http\Controllers\DocumentCodeCheckController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FormsManualController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MsManualController;
 use App\Http\Controllers\SectionsController;
@@ -151,6 +152,10 @@ Route::middleware(['auth', 'active-account', 'nocache', 'client-context', 'demo-
     Route::get('/profie/{user}/edit', [UserController::class, 'profile'])->name('profile.edit');
     Route::put('/profile/{user}', [UserController::class, 'update'])->name('profile.update');
     Route::put('/profile/{user}/password', [UserController::class, 'updatePassword'])->name('profile.password.update');
+
+    // Help Routes
+    Route::get('/help', [HelpController::class, 'index'])->name('help.index');
+    Route::get('/help/{article}', [HelpController::class, 'show'])->name('help.show');
 
     // ADMIN ROUTES
     Route::get('/admin', [AdminController::class, 'index'])->name('admin.index');

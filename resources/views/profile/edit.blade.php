@@ -150,9 +150,14 @@
                         @enderror
                     </div>
                 </div>
-                <label for="signature" class="block font-medium mb-1 text-xs uppercase">
-                    <i class="fa-solid fa-signature mr-1"></i>Upload Signature (PNG only)
-                </label>
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3 mb-1">
+                    <label for="signature" class="block font-medium text-xs uppercase">
+                        <i class="fa-solid fa-signature mr-1"></i>Upload Signature (PNG only)
+                    </label>
+                    <a href="{{ route('help.show', 'upload-e-signature') }}" class="text-xs font-semibold text-[#575df9] hover:underline">
+                        <i class="fa-regular fa-circle-question mr-0.5"></i>How do I upload my signature?
+                    </a>
+                </div>
                 @if ($user->signature_path)
                     <img src="{{ asset('storage/'.$user->signature_path)}}" alt="signature" class="mx-auto w-80 rounded">
                 @else

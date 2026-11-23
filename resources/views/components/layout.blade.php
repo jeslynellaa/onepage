@@ -145,6 +145,24 @@
         </a>
         @endcan
       </nav>
+
+      <!-- HELP (pinned to the bottom of the sidebar) -->
+      <div class="flex flex-col items-center w-11/12 mx-auto mt-4 pt-3 pb-4 border-t border-white/10">
+        <a href="{{ route('help.index') }}" x-data="{ showTooltip: false }"
+          @mouseenter="showTooltip = true"
+          @mouseleave="showTooltip = false"
+          class="relative flex h-10 items-center px-4 py-2 rounded-xl transition-colors duration-300
+            {{ request()->routeIs('help.*')
+              ? 'bg-white/10 text-white'
+              : 'text-white/55 hover:text-white hover:bg-white/5'
+          }}"
+            :class="collapsed ? 'justify-center w-10' : 'w-full'"
+        >
+          <i class="fa-solid fa-circle-question text-lg {{ request()->routeIs('help.*') ? 'text-[#3DE0C8]' : '' }}"></i>
+          <span x-show="!collapsed" class="ml-3 text-[14px] font-medium">Help</span>
+          <div x-show="collapsed && showTooltip" class="fixed left-13 ml-3 px-2 py-1 text-sm bg-[#0B1020] text-white rounded-lg shadow-lg whitespace-nowrap z-[9999]">Help</div>
+        </a>
+      </div>
     </aside>
 
     <!-- Header -->
