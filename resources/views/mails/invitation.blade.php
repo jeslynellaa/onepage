@@ -5,7 +5,6 @@
                 <tr>
                     <td style="font-family:Arial,Helvetica,sans-serif;color:#333333;">
 
-```
                         <h2 style="margin-top:0;margin-bottom:16px;font-size:20px;font-weight:bold;">
                             You’re Invited to Join {{ $invitation->company->name }} on OnePage
                         </h2>
@@ -44,6 +43,11 @@
                                 </td>
                             </tr>
                         </table>
+
+                        <p style="font-size:13px;line-height:1.6;color:#555555;margin-bottom:20px;">
+                            This invitation link expires on <strong>{{ $invitation->expires_at->format('F j, Y \a\t g:i A') }} (Philippine time)</strong>.
+                            If it expires before you register, please ask your company's admin to send a new invitation.
+                        </p>
 
                         <p style="font-size:13px;line-height:1.6;color:#555555;margin-bottom:20px;">
                             This invitation was sent on behalf of <strong>{{ $invitation->company->name }}</strong>.

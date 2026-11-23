@@ -11,7 +11,11 @@ class Invitation extends Model
 
     protected $guarded = [];
 
-    protected $dates = ['expires_at', 'used_at'];
+    protected $casts = [
+        'expires_at' => 'datetime',
+        'used_at' => 'datetime',
+        'sent_out' => 'boolean',
+    ];
 
     public function isExpired()
     {

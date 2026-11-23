@@ -72,7 +72,7 @@ class AuthController extends Controller
         $invitation = Invitation::where('token', $request->token)->first();
 
         // Check if the invitation is already used or expired
-        if ($invitation->isUsed() || $invitation->isExpired()) {
+        if (! $invitation || $invitation->isUsed() || $invitation->isExpired()) {
             return back()->withErrors(['token' => 'This registration link is invalid, already used, or expired.']);
         }
 

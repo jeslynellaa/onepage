@@ -213,7 +213,8 @@ class ClientController extends Controller
             'role' => $validated['role'],
             'token' => $token,
             'sent_out' => false,
-            'expires_at' => now()->addDays(7),
+            // Placeholder: the real one-month window starts when the invite is sent (see send()).
+            'expires_at' => now()->addMonth(),
             'company_id' => $client->id,
         ]);
 
@@ -327,11 +328,15 @@ class ClientController extends Controller
         }
         
         try {
+            // The registration link is valid for one month from when it is sent.
+            // Set before mailing so the email shows the right expiry date; it is
+            // only saved once the email has gone out.
+            $invitation->expires_at = now()->addMonth();
+
             Mail::to($invitation->email)->send(new InvitationMail($invitation));
 
-            $invitation->update([
-                'sent_out' => true,
-            ]);
+            $invitation->sent_out = true;
+            $invitation->save();
 
             return response()->json([
                 'success' => true,
