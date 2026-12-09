@@ -115,7 +115,8 @@
     <div class="mx-auto w-full px-5 py-3">
         <div class="flex justify-between items-center mb-6">
             <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest">System Procedures</h3>
-            <div>
+            <div class="flex items-center gap-3">
+                <x-export-list-menu route="document.system_procedures.export" />
                 @if($canCreate)
                 <a href="{{ route('document.system_procedures.create') }}"
                 class="inline-flex items-center gap-2 bg-[#575df9] text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow hover:bg-[#464bd4] hover:shadow-[#575df9]/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200">

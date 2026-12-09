@@ -10,6 +10,7 @@ use App\Http\Controllers\DemoAdminController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\DocumentCodeCheckController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\DocumentListExportController;
 use App\Http\Controllers\FormsManualController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
@@ -68,6 +69,7 @@ Route::middleware(['auth', 'active-account', 'nocache', 'client-context', 'demo-
     Route::get('/documents', [DocumentController::class, 'index'])->name('document.index');
     Route::get('/documents/system-procedures', [DocumentController::class, 'system_procedures'])->name('document.system_procedures');
     Route::get('/documents/system-procedures/data', [DocumentController::class, 'getDocuments'])->name('documents.system_procedures.data');
+    Route::get('/documents/system-procedures/export', [DocumentListExportController::class, 'systemProcedures'])->name('document.system_procedures.export');
     Route::get('/documents/system-procedures/create', [DocumentController::class, 'sp_create'])->name('document.system_procedures.create');
     Route::post('/documents/system-procedures', [DocumentController::class, 'sp_store'])->name('document.system_procedures.store');
 
@@ -118,6 +120,7 @@ Route::middleware(['auth', 'active-account', 'nocache', 'client-context', 'demo-
     Route::delete('/documents/ms-manual/{doc}/destroy', [MsManualController::class, 'destroy'])->name('document.ms_manual.destroy');
 
     Route::get('/documents/support-documents', [SupportDocumentController::class, 'index'])->name('document.support_document.index');
+    Route::get('/documents/support-documents/export', [DocumentListExportController::class, 'supportDocuments'])->name('document.support_document.export');
     Route::get('/documents/support-documents/create', [SupportDocumentController::class, 'create'])->name('document.support_document.create');
     Route::get('/documents/support-documents/check-code', [DocumentCodeCheckController::class, 'supportDocuments'])->name('document.support_document.checkCode');
     Route::post('/documents/support-documents', [SupportDocumentController::class, 'store'])->name('document.support_document.store');
@@ -134,6 +137,7 @@ Route::middleware(['auth', 'active-account', 'nocache', 'client-context', 'demo-
     Route::get('section/sp/documents', [SupportDocumentController::class, 'getSpSectionDocuments']);
 
     Route::get('/documents/forms', [FormsManualController::class, 'index'])->name('document.forms.index');
+    Route::get('/documents/forms/export', [DocumentListExportController::class, 'forms'])->name('document.forms.export');
     Route::get('/documents/forms/create', [FormsManualController::class, 'create'])->name('document.forms.create');
     Route::get('/documents/forms/check-code', [DocumentCodeCheckController::class, 'forms'])->name('document.forms.checkCode');
     Route::post('/documents/forms', [FormsManualController::class, 'store'])->name('document.forms.store');
