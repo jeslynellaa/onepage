@@ -44,6 +44,12 @@
                                 hover:file:bg-gray-300"
                             required />
                     </div>
+
+                    @if($canRegisterExisting)
+                        <div class="col-span-full">
+                            @include('document.partials.register-existing', ['withSignatories' => false])
+                        </div>
+                    @endif
                 </div>
             </form>
 

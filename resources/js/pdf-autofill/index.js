@@ -10,7 +10,8 @@
 // exactly as before.
 import { extract } from './extract';
 
-const FIELDS = ['title', 'code', 'pages', 'objective', 'scope'];
+// revision_number and effective_date only exist while "already approved and in force" is ticked.
+const FIELDS = ['title', 'code', 'pages', 'objective', 'scope', 'revision_number', 'effective_date'];
 const TYPE_PREFIX = { form: 'F', support_document: 'SD' };
 const PREFIX_LABEL = { F: 'Form', SD: 'Support Document', SP: 'System Procedure' };
 
@@ -27,6 +28,12 @@ function loadPdfJs() {
         throw err;
     });
     return pdfjsPromise;
+}
+
+// The PDF header's MM/DD/YYYY, as a date input wants it.
+function isoDate(value) {
+    const m = value?.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? `${m[3]}-${m[1]}-${m[2]}` : null;
 }
 
 function el(tag, className, text) {
@@ -191,6 +198,9 @@ function setup(form) {
         }
     }
 
+    // An existing document keeps the revision in its PDF; it isn't numbered on approval.
+    const registering = () => Boolean(form.querySelector('input[name="register_existing"]')?.checked);
+
     const codeToCheck = () => (mode === 'revision' ? form.dataset.docCode : fields.code?.value || '').trim();
 
     async function checkCodeOnServer() {
@@ -225,7 +235,7 @@ function setup(form) {
         }
 
         const pdfRevision = lastResult?.revision;
-        if (pdfRevision != null && lastResult?.code?.toUpperCase() === code.toUpperCase()) {
+        if (pdfRevision != null && !registering() && lastResult?.code?.toUpperCase() === code.toUpperCase()) {
             if (pdfRevision === data.expected_revision) {
                 addWarning('server', [`The PDF's Rev. ${pdfRevision} matches the revision this will be approved as.`], 'ok');
             } else {
@@ -260,6 +270,9 @@ function setup(form) {
             return;
         }
         if (thisRun !== run) return; // another file was picked meanwhile
+
+        result.revision_number = result.revision;
+        result.effective_date = isoDate(result.effectiveDate);
 
         lastResult = result;
         const filled = applyFields(result);

@@ -57,7 +57,7 @@
 
                             <div class="md:col-span-2">
                                 <label for="revision_number" class="block text-xs font-bold uppercase text-gray-500 tracking-wide mb-1.5">Revision No.</label>
-                                <input readonly type="text" id="revision_number" name="revision_number" placeholder="0" class="w-full rounded-lg border-gray-200 bg-gray-50 text-gray-400 font-semibold text-center text-sm p-3 cursor-not-allowed" />
+                                <input readonly type="text" id="revision_number" placeholder="0" title="Set when the document is approved" class="w-full rounded-lg border-gray-200 bg-gray-50 text-gray-400 font-semibold text-center text-sm p-3 cursor-not-allowed" />
                             </div>
                         </div>
 
@@ -89,6 +89,10 @@
                         </div>
                     </div>
                 </div>
+
+                @if($canRegisterExisting)
+                    @include('document.partials.register-existing', ['sections' => $process_names, 'pdfNote' => true])
+                @endif
 
                 <input type="text" id="procedure-steps-json" name="procedure_steps_json" hidden />
                 <input type="text" id="definition-of-terms-json" name="definition_of_terms_json" hidden />

@@ -196,9 +196,9 @@
                                     <td class="px-6 py-4">
                                         <div class="flex items-center gap-2">
                                             <div class="h-6 w-6 rounded-full bg-[#0B1020] text-white flex items-center justify-center text-xs font-bold">
-                                                {{ substr($log->user->first_name, 0, 1) }}
+                                                {{ substr($log->hasOffSystemSignatory() ? $log->signatory_name : $log->user->first_name, 0, 1) }}
                                             </div>
-                                            <span class="text-[#5B6478] text-xs font-medium">{{$log->user->first_name}}</span>
+                                            <span class="text-[#5B6478] text-xs font-medium">{{ $log->hasOffSystemSignatory() ? $log->signatory_name : $log->user->first_name }}</span>
                                         </div>
                                     </td>
                                 </tr>

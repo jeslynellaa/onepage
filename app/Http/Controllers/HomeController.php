@@ -50,6 +50,8 @@ class HomeController extends Controller
         // "Ave. Document Cycle" figure advertised on the redesigned landing page.
         $completedCycles = ActivityLog::query()
             ->where('document_type', 'system_procedure')
+            // Steps recorded from before OnePage were all entered at once, so they'd read as zero-hour stages.
+            ->whereNull('recorded_by_user_id')
             ->select('document_id', 'action', 'created_at')
             ->whereIn('action', ['created draft', 'submitted for review', 'review passed', 'approved', 'assigned code'])
             ->orderBy('document_id')
@@ -105,6 +107,8 @@ class HomeController extends Controller
         // always dominate the chart and say nothing about the process itself.
         $stageGaps = ActivityLog::query()
             ->where('document_type', 'system_procedure')
+            // Steps recorded from before OnePage were all entered at once, so they'd read as zero-hour stages.
+            ->whereNull('recorded_by_user_id')
             ->select('document_id', 'action', 'created_at')
             ->whereIn('action', ['created draft', 'submitted for review', 'review passed', 'approved', 'assigned code'])
             ->orderBy('document_id')

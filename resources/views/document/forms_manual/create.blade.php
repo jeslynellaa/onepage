@@ -61,6 +61,10 @@
                     <input required type="text" id="justification" name="justification" placeholder="Explain why document is created or modified" value="{{ old('justification') }}"
                         class="w-full rounded-md border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm p-2" />
                 </div>
+
+                @if($canRegisterExisting)
+                    @include('document.partials.register-existing', ['sections' => $process_names])
+                @endif
             </form>
 
             <div class="text-center mt-6 mb-4">

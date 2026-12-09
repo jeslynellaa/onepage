@@ -22,7 +22,16 @@
                             <td class="p-2">{{strtoupper($log->action)}}</td>
                             <td class="p-2">{{$log->description}}</td>
                             <td class="p-2">
-                                {{$log->user->first_name}} {{$log->user->last_name}}
+                                {{ $log->performerName() }}
+                                @if($log->hasOffSystemSignatory())
+                                    <span class="ml-1 text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full whitespace-nowrap">no OnePage account</span>
+                                @endif
+                                @if($log->isRecorded())
+                                    {{-- Done before OnePage; whoever registered the document entered it. --}}
+                                    <span class="ml-1 text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                        recorded by {{ $log->recordedBy?->first_name }} {{ $log->recordedBy?->last_name }} on {{ $log->created_at->format('d M Y') }}
+                                    </span>
+                                @endif
                                 @if($log->acting_as_consultant)
                                     <span class="ml-1 text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full whitespace-nowrap">
                                         via consultant &mdash; {{ $log->homeCompany->name ?? 'FCU' }}

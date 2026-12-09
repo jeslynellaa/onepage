@@ -66,8 +66,11 @@ class Document extends Model
      * entry for that step, not the section's current role holder, so reassigning a section's
      * roles later doesn't change the names and signatures on documents already signed. A step
      * that hasn't happened yet shows the current holder, who is the person due to sign it.
+     * A step recorded from before OnePage (an existing document that was registered) is
+     * flagged so it shows a "signed prior to OnePage" note instead of the e-signature. If the
+     * person who did that step never had a OnePage account, user is null and only name is set.
      *
-     * @return array{prepared: array, reviewed: array, approved: array} each with log, user, position
+     * @return array{prepared: array, reviewed: array, approved: array} each with log, user, name, position, recorded
      */
     public function signatories(): array
     {
@@ -82,12 +85,26 @@ class Document extends Model
         // A document sent back for revision is submitted more than once; the latest one counts.
         $stage = function (string $action, ?User $holder, ?string $fixedPosition, string $fallbackPosition) use ($logs) {
             $log = $logs->where('action', $action)->last();
+
+            // Signed before OnePage by someone who never had an account: only their name is known.
+            if ($log?->hasOffSystemSignatory()) {
+                return [
+                    'log' => $log,
+                    'user' => null,
+                    'name' => $log->signatory_name,
+                    'position' => $fixedPosition ?? $log->signatory_position ?? $fallbackPosition,
+                    'recorded' => true,
+                ];
+            }
+
             $user = $log?->user ?? $holder;
 
             return [
                 'log' => $log,
                 'user' => $user,
+                'name' => $user?->fullname(),
                 'position' => $fixedPosition ?? $user?->position ?? $fallbackPosition,
+                'recorded' => (bool) $log?->isRecorded(),
             ];
         };
 

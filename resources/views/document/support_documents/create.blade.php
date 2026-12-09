@@ -62,6 +62,10 @@
                         class="w-full rounded-md border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm p-2" />
                 </div>
                 
+                @if($canRegisterExisting)
+                    @include('document.partials.register-existing', ['sections' => $process_names])
+                @endif
+
                 <hr class="border-gray-300">
                 
                 <!-- Objective & Scope -->

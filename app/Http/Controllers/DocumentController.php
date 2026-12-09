@@ -22,8 +22,10 @@ use App\Services\DocumentWordService;
 use App\Services\DocumentWorkflowNotifier;
 use App\Support\CompanyContext;
 use App\Support\DocumentRevisions;
+use App\Support\ExistingDocuments;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -106,23 +108,39 @@ class DocumentController extends Controller
         $existing_inputs = StepDocuments::where('type', 'input')->distinct()->pluck('title');
         $existing_outputs = StepDocuments::where('type', 'output')->distinct()->pluck('title');
 
-        return view('document.system_procedures.create', compact('process_names', 'all_documents', 'existing_inputs', 'existing_outputs'));
+        $canRegisterExisting = ExistingDocuments::canRegister();
+        $signatoryUsers = $canRegisterExisting ? ExistingDocuments::signatoryOptions() : collect();
+
+        return view('document.system_procedures.create', compact('process_names', 'all_documents', 'existing_inputs', 'existing_outputs', 'canRegisterExisting', 'signatoryUsers'));
     }
 
     public function sp_store(Request $request) {
-        $incomingFields = $request->validate([
+        // An existing document skips the workflow: it arrives Active on its own revision and dates.
+        $registering = ExistingDocuments::requested($request);
+        abort_if($registering && ! ExistingDocuments::canRegister(), 403, 'Only the Document Controller, Admin or an assigned consultant can register an existing document.');
+
+        // The revision number and effective date are set when the document is issued, so a new
+        // draft doesn't take them from the form.
+        $incomingFields = $request->validate(array_merge([
             'title' => 'required',
             'code' => 'required',
             'section_id' => ['required', Rule::in($this->ownedSections()->pluck('id'))],
-            'revision_number' => 'nullable',
-            'effective_date' => 'nullable|date',
             'objective' => 'required',
             'justification' => 'required',
             'scope' => 'required',
             'type' => 'required',
             'affected_documents' => 'nullable|array', // Validates the optional array wrapper from step 3
-        ]);
-        
+        ], $registering ? ExistingDocuments::rules() : []), ExistingDocuments::messages(), ExistingDocuments::attributes());
+
+        if ($registering && ExistingDocuments::codeInUse(Document::class, $incomingFields['code'])) {
+            return back()->withErrors([
+                'code' => $incomingFields['code'].' is already in OnePage. To bring in a newer revision, revise that document instead of registering it again.'
+            ])->withInput();
+        }
+
+        $registration = $registering ? Arr::only($incomingFields, ExistingDocuments::FIELDS) : null;
+        $incomingFields = Arr::except($incomingFields, ExistingDocuments::FIELDS);
+
         $procedureSteps = json_decode($request->input('procedure_steps_json'), true);
 
         // Ensure it's an array with at least one entry
@@ -148,7 +166,9 @@ class DocumentController extends Controller
             $incomingFields['objective'] = Str::markdown($incomingFields['objective']);
             $incomingFields['scope'] = Str::markdown($incomingFields['scope']);
             
-            $newDocument = Document::create(array_merge($incomingFields, ['status' => 'Draft']));
+            $newDocument = Document::create(array_merge($incomingFields, $registering
+                ? ExistingDocuments::documentAttributes($registration)
+                : ['status' => 'Draft']));
 
             // --- Save Procedure Steps
             foreach ($procedureSteps as $step) {
@@ -216,17 +236,23 @@ class DocumentController extends Controller
             }
 
             // --- Write System Logs
-            ActivityLog::create([
-                'action' => 'created draft',
-                'description' => 'System Procedure document draft has been created.',
-                'document_id' => $newDocument->id,
-                'document_type' => 'system_procedure',
-                'user_id' => auth()->id()
-            ]);
+            if ($registering) {
+                ExistingDocuments::record($newDocument, 'system_procedure', 'System Procedure ('.$newDocument->code.')', $registration);
+            } else {
+                ActivityLog::create([
+                    'action' => 'created draft',
+                    'description' => 'System Procedure document draft has been created.',
+                    'document_id' => $newDocument->id,
+                    'document_type' => 'system_procedure',
+                    'user_id' => auth()->id()
+                ]);
+            }
 
             DB::commit();
 
-            return redirect()->back()->with("success", "New Document Created Successfully!");
+            return redirect()->back()->with("success", $registering
+                ? "Existing document registered. It is Active as revision {$newDocument->revision_number}."
+                : "New Document Created Successfully!");
         } catch (\Throwable $e) {
             DB::rollBack();
             return back()->withErrors(['error' => 'Something went wrong. Please try again. ' . $e->getMessage()])->withInput();

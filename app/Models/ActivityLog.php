@@ -40,6 +40,36 @@ class ActivityLog extends Model
     public function user() {
         return $this->belongsTo(User::class, 'user_id');
     }
+
+    /**
+     * Set on a workflow step that happened before the document was brought into OnePage
+     * (see App\Support\ExistingDocuments): the person who entered it, not the one who did it.
+     */
+    public function recordedBy() {
+        return $this->belongsTo(User::class, 'recorded_by_user_id');
+    }
+
+    public function isRecorded(): bool
+    {
+        return $this->recorded_by_user_id !== null;
+    }
+
+    /**
+     * A recorded step done by someone with no OnePage account (they left before the move).
+     * user_id then holds whoever entered it, and signatory_name the person who actually did it.
+     */
+    public function hasOffSystemSignatory(): bool
+    {
+        return filled($this->signatory_name);
+    }
+
+    /** Who did this: the off-system signatory's name if there is one, otherwise the user's. */
+    public function performerName(): string
+    {
+        return $this->hasOffSystemSignatory()
+            ? $this->signatory_name
+            : trim(($this->user?->first_name ?? '').' '.($this->user?->last_name ?? ''));
+    }
     
     public function company() {
         return $this->belongsTo(Company::class);

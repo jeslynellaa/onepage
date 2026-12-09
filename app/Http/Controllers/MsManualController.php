@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\MsManual;
+use App\Support\ExistingDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -50,18 +51,25 @@ class MsManualController extends Controller
 
     public function create()
     {
-        return view('document.ms_manual.create');
+        $canRegisterExisting = ExistingDocuments::canRegister();
+
+        return view('document.ms_manual.create', compact('canRegisterExisting'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        // An existing manual skips the workflow: it arrives Active on its own revision and dates.
+        // MS Manual sections have no process owner/reviewer/approver, so no signatories are named.
+        $registering = ExistingDocuments::requested($request);
+        abort_if($registering && ! ExistingDocuments::canRegister(), 403, 'Only the Document Controller, Admin or an assigned consultant can register an existing document.');
+
+        $validated = $request->validate(array_merge([
             'title' => 'required',
             'section_number' => 'required',
             'pages' => 'required|integer',
             'justification' => 'required',
             'file' => 'required|mimes:pdf|max:20480',
-        ]);
+        ], $registering ? ExistingDocuments::rules(withSignatories: false) : []), ExistingDocuments::messages(), ExistingDocuments::attributes());
 
         $path = $request->file('file')->store('manuals', 'public');
 
@@ -69,7 +77,7 @@ class MsManualController extends Controller
         DB::beginTransaction();
 
         try {
-            $newDocument = MsManual::create([
+            $newDocument = MsManual::create(array_merge([
                 'title' => $request->title,
                 'section_number' => $request->section_number,
                 'revision_number' => null,
@@ -78,19 +86,25 @@ class MsManualController extends Controller
                 'status' => 'Draft',
                 'justification' => $request->justification,
                 'file_path' => $path,
-            ]);
+            ], $registering ? ExistingDocuments::documentAttributes($validated) : []));
 
-            ActivityLog::create([
-                'action' => 'created draft',
-                'description' => 'MS Manual document draft has been created.',
-                'document_id' => $newDocument->id,
-                'document_type' => 'ms_manual',
-                'user_id' => auth()->id()
-            ]);
+            if ($registering) {
+                ExistingDocuments::record($newDocument, 'ms_manual', 'MS Manual (Section '.$newDocument->section_number.')', $validated, withSignatories: false);
+            } else {
+                ActivityLog::create([
+                    'action' => 'created draft',
+                    'description' => 'MS Manual document draft has been created.',
+                    'document_id' => $newDocument->id,
+                    'document_type' => 'ms_manual',
+                    'user_id' => auth()->id()
+                ]);
+            }
 
             DB::commit();
 
-            return redirect()->back()->with("success","New Document Created Successfully!");
+            return redirect()->back()->with("success", $registering
+                ? "Existing manual section registered. It is Active as revision {$newDocument->revision_number}."
+                : "New Document Created Successfully!");
         } catch (\Throwable $e) {
             DB::rollBack();
             // dd(session()->all(), $e->getMessage());

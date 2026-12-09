@@ -8,6 +8,7 @@ use App\Models\SupportDocument;
 use App\Models\User;
 use App\Services\DocumentWorkflowNotifier;
 use App\Support\DocumentRevisions;
+use App\Support\ExistingDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -92,23 +93,34 @@ class SupportDocumentController extends Controller
     public function create()
     {
         $process_names = Section::where('company_id', \App\Support\CompanyContext::id())->orderBy('section_number')->get();
-        return view('document.support_documents.create', compact('process_names'));
+        $canRegisterExisting = ExistingDocuments::canRegister();
+        $signatoryUsers = $canRegisterExisting ? ExistingDocuments::signatoryOptions() : collect();
+
+        return view('document.support_documents.create', compact('process_names', 'canRegisterExisting', 'signatoryUsers'));
     }
 
     public function store(Request $request)
     {
-        // dd($request->all());
-        $incomingFields = $request->validate([
+        // An existing document skips the workflow: it arrives Active on its own revision and dates.
+        $registering = ExistingDocuments::requested($request);
+        abort_if($registering && ! ExistingDocuments::canRegister(), 403, 'Only the Document Controller, Admin or an assigned consultant can register an existing document.');
+
+        $incomingFields = $request->validate(array_merge([
             'title' => 'required',
             'section_id' => 'required',
             'code' => 'required',
-            'revision_number' => 'nullable',
             'pages' => 'required|integer',
             'objective' => 'required',
             'justification' => 'required',
             'scope' => 'required',
             'file' => 'required|mimes:pdf|max:20480',
-        ]);
+        ], $registering ? ExistingDocuments::rules() : []), ExistingDocuments::messages(), ExistingDocuments::attributes());
+
+        if ($registering && ExistingDocuments::codeInUse(SupportDocument::class, $incomingFields['code'])) {
+            return back()->withErrors([
+                'code' => $incomingFields['code'].' is already in OnePage. To bring in a newer revision, revise that document instead of registering it again.'
+            ])->withInput();
+        }
 
         $path = $request->file('file')->store('manuals', 'public');
 
@@ -119,7 +131,7 @@ class SupportDocumentController extends Controller
             $incomingFields['objective'] = Str::markdown($incomingFields['objective']);
             $incomingFields['scope'] = Str::markdown($incomingFields['scope']);
 
-            $newDocument = SupportDocument::create([
+            $newDocument = SupportDocument::create(array_merge([
                 'title' => $incomingFields['title'],
                 'code' => $incomingFields['code'],
                 'section_id' => $incomingFields['section_id'],
@@ -131,19 +143,25 @@ class SupportDocumentController extends Controller
                 'status' => 'Draft',
                 'justification' => $incomingFields['justification'],
                 'file_path' => $path,
-            ]);
+            ], $registering ? ExistingDocuments::documentAttributes($incomingFields) : []));
 
-            ActivityLog::create([
-                'action' => 'created draft',
-                'description' => 'Support Document draft has been created.',
-                'document_id' => $newDocument->id,
-                'document_type' => 'support_document',
-                'user_id' => auth()->id()
-            ]);
+            if ($registering) {
+                ExistingDocuments::record($newDocument, 'support_document', 'Support Document ('.$newDocument->code.')', $incomingFields);
+            } else {
+                ActivityLog::create([
+                    'action' => 'created draft',
+                    'description' => 'Support Document draft has been created.',
+                    'document_id' => $newDocument->id,
+                    'document_type' => 'support_document',
+                    'user_id' => auth()->id()
+                ]);
+            }
 
             DB::commit();
 
-            return redirect()->back()->with("success","New Document Created Successfully!");
+            return redirect()->back()->with("success", $registering
+                ? "Existing document registered. It is Active as revision {$newDocument->revision_number}."
+                : "New Document Created Successfully!");
         } catch (\Throwable $e) {
             DB::rollBack();
             // dd(session()->all(), $e->getMessage());

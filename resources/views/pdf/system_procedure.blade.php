@@ -501,34 +501,40 @@
                 </tr>
                 <tr>
                     <td style="height: 70px; vertical-align: bottom;">
-                        @if($submitted && $owner_sign)
+                        @if($signatories['prepared']['recorded'])
+                            <span style="font-style: italic;">{{ \App\Support\ExistingDocuments::SIGNED_NOTE }}</span><br>
+                        @elseif($submitted && $owner_sign)
                             <img src="{{ $owner_sign }}"
                                 style="height: 35px;" >
                             <span style="font-style: italic;">(e-signed)</span><br>
                         @endif
-                        <strong>{{ $signatories['prepared']['user']?->fullname() ?? 'Not set' }}</strong> <br>
+                        <strong>{{ $signatories['prepared']['name'] ?? 'Not set' }}</strong> <br>
                         {{ $signatories['prepared']['position'] }}
                     </td>
                     <td style="height: 70px; vertical-align: bottom;">
-                        @if($passed && $reviewer_sign)
+                        @if($signatories['reviewed']['recorded'])
+                            <span style="font-style: italic;">{{ \App\Support\ExistingDocuments::SIGNED_NOTE }}</span><br>
+                        @elseif($passed && $reviewer_sign)
                             <img src="{{ $reviewer_sign }}"
                                 style="height: 35px;" >
                             <span style="font-style: italic;">(e-signed)</span><br>
                         @else
 
                         @endif
-                        <strong>{{ $signatories['reviewed']['user']?->fullname() ?? 'Not set' }}</strong><br>
+                        <strong>{{ $signatories['reviewed']['name'] ?? 'Not set' }}</strong><br>
                         {{ $signatories['reviewed']['position'] }}
                     </td>
                     <td style="height: 70px; vertical-align: bottom;">
-                        @if($approved && $approver_sign)
+                        @if($signatories['approved']['recorded'])
+                            <span style="font-style: italic;">{{ \App\Support\ExistingDocuments::SIGNED_NOTE }}</span><br>
+                        @elseif($approved && $approver_sign)
                             <img src="{{ $approver_sign }}"
                                 style="height: 35px;" >
                             <span style="font-style: italic;">(e-signed)</span><br>
                         @else
 
                         @endif
-                        <strong>{{ $signatories['approved']['user']?->fullname() ?? 'Not set' }}</strong><br>
+                        <strong>{{ $signatories['approved']['name'] ?? 'Not set' }}</strong><br>
                         {{ $signatories['approved']['position'] }}
                     </td>
                 </tr>

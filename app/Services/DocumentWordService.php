@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Document;
+use App\Support\ExistingDocuments;
 use DOMDocument;
 use DOMElement;
 use DOMNode;
@@ -347,11 +348,13 @@ class DocumentWordService
         foreach ($columns as $i => $column) {
             $cell = $table->addCell($widths[$i], ['valign' => 'bottom']);
 
-            if ($column['log'] && $column['user']?->signature_path) {
+            if ($column['recorded']) {
+                $cell->addText(ExistingDocuments::SIGNED_NOTE, $font + ['italic' => true], $keep);
+            } elseif ($column['log'] && $column['user']?->signature_path) {
                 $cell->addText('(e-signed)', $font + ['italic' => true], $keep);
             }
 
-            $cell->addText($this->clean($column['user']?->fullname() ?? 'Not set'), $font + ['bold' => true], $keep);
+            $cell->addText($this->clean($column['name'] ?? 'Not set'), $font + ['bold' => true], $keep);
             $cell->addText($this->clean($column['position']), $font, $keep);
         }
 
