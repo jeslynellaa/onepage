@@ -17,7 +17,7 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-    protected $fillable = ['username', 'first_name', 'middle_name', 'last_name', 'role', 'active', 'email', 'password', 'signature_path', 'company_id'];
+    protected $fillable = ['username', 'first_name', 'middle_name', 'last_name', 'position', 'role', 'active', 'email', 'password', 'signature_path', 'company_id'];
 
     /**
      * The attributes that should be hidden for serialization.
@@ -78,6 +78,26 @@ class User extends Authenticatable
     {
         return in_array($this->role, ['Admin', 'Document Controller'], true)
             || \App\Support\CompanyContext::isConsultantMode();
+    }
+
+    /**
+     * The roles this user plays in the QMS (Document Controller, QMR, Lead Auditor...).
+     * A user can hold several. Separate from their job title (position) and access level (role).
+     */
+    public function qmsRoles()
+    {
+        return $this->hasMany(UserQmsRole::class);
+    }
+
+    public function hasQmsRole(\App\Enums\QmsRole $role): bool
+    {
+        return $this->qmsRoles->contains('role', $role);
+    }
+
+    /** Limit a user query to people holding the given QMS role. */
+    public function scopeWithQmsRole($query, \App\Enums\QmsRole $role)
+    {
+        return $query->whereHas('qmsRoles', fn ($q) => $q->where('role', $role->value));
     }
 
     public function logs() {

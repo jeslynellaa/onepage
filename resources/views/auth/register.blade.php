@@ -26,6 +26,8 @@
 
                     <input type="text" name="last_name" placeholder="Last Name" class="px-2 border rounded" required>
 
+                    <input type="text" name="position" value="{{ old('position') }}" placeholder="Job Title / Position (e.g. Operations Manager)" class="col-span-2 px-2 border rounded" maxlength="255" required>
+
                     <input type="text" name="username" placeholder="User Name" class="col-span-2 px-2 border rounded" required>
 
                     <input type="email" name="email" placeholder="Email" value="{{ $invitation->email }}" class="col-span-2 border rounded px-3 py-2" required>

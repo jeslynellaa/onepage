@@ -181,6 +181,7 @@
                     <tr class="bg-gray-300">
                         <th class="text-left rounded-tl-xl">#</th>
                         <th class="text-left">Name</th>
+                        <th class="text-left">Position</th>
                         <th class="text-left">Role</th>
                         <th>Email</th>
                         <th>Username</th>
@@ -193,6 +194,7 @@
                     <tr class="p-2 {{ $user->active ? '' : 'text-gray-400' }}">
                         <td>{{$key+1}}</td>
                         <td>{{$user->first_name}} {{$user->last_name}}</td>
+                        <td>{{$user->position}}</td>
                         <td class="capitalize">{{$user->role}}</td>
                         <td>{{$user->email}}</td>
                         <td>{{$user->username}}</td>

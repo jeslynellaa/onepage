@@ -52,6 +52,7 @@ class UserController extends Controller
             'first_name' => ['required'],
             'middle_name' => ['nullable'],
             'last_name' => ['required'],
+            'position' => ['required', 'string', 'max:255'],
             'username' => ['required', Rule::unique('users', 'username')->ignore(auth()->id())],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore(auth()->id())],
             'signature' => ['nullable', 'image', 'mimes:png', 'max:2048'],
@@ -62,6 +63,7 @@ class UserController extends Controller
             'first_name'  => $validated['first_name'],
             'middle_name' => $validated['middle_name'],
             'last_name'   => $validated['last_name'],
+            'position'    => $validated['position'],
             'username'    => $validated['username'],
             'email'       => $validated['email'],
         ]);

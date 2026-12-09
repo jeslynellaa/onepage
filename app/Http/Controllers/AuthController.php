@@ -61,6 +61,7 @@ class AuthController extends Controller
             'first_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
             'last_name' => 'required|string|max:255',
+            'position' => 'required|string|max:255',
             'username' => 'required|unique:users|string|max:255',
             'email' => 'required|email|unique:users',
             'password' => 'required|confirmed|min:6',

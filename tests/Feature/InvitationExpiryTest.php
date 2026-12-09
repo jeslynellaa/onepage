@@ -82,7 +82,7 @@ class InvitationExpiryTest extends TestCase
     public function test_unknown_token_on_register_submit_is_rejected_not_a_server_error(): void
     {
         $this->post('/register', [
-            'first_name' => 'A', 'last_name' => 'B', 'username' => 'ab', 'email' => 'ab@client.test',
+            'first_name' => 'A', 'last_name' => 'B', 'position' => 'Engineer', 'username' => 'ab', 'email' => 'ab@client.test',
             'password' => 'secret1', 'password_confirmation' => 'secret1',
             'role' => 'Document Controller', 'company_id' => $this->client->id, 'token' => 'nope',
         ])->assertSessionHasErrors('token');

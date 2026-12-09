@@ -124,6 +124,20 @@
                     <div class="input-group">
                         <div class="input-container">
                             <div class="input-label">
+                                <i class="fa-solid fa-briefcase text-gray"></i>
+                                <div class="w-full whitespace-nowrap">Job Title / Position <span class="text-red-500">*</span></div>
+                            </div>
+                            <input id="position" type="text" name="position" value="{{ old('position', $user->position) }}" maxlength="255" class="input-append focus:ring-0 focus:border-blue-500 @error('position') is-invalid @enderror" required/>
+                        </div>
+                        @error('position')
+                            <span class="text-xs text-red-600" role="alert">
+                                <strong>{{ $message }}</strong>
+                            </span>
+                        @enderror
+                    </div>
+                    <div class="input-group">
+                        <div class="input-container">
+                            <div class="input-label">
                                 <i class="fa-solid fa-address-card text-gray"></i>
                                 <div class="w-full whitespace-nowrap">User Name <span class="text-red-500">*</span></div>
                             </div>

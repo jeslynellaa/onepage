@@ -72,6 +72,7 @@ class DocumentControlAccessTest extends TestCase
             'first_name' => $user->first_name,
             'middle_name' => $user->middle_name, // the form always sends it, even when blank
             'last_name' => $user->last_name,
+            'position' => $user->fresh()->position, // the 'Staff' default is set by the database, not the factory
             'username' => $user->username,
             'email' => $user->email,
         ], $overrides);
