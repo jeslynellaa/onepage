@@ -15,5 +15,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(SectionsTableSeeder::class);
         $this->call(CompaniesTableSeeder::class);
+        $this->call(RiskDefaultsSeeder::class);
     }
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature\Demo;
 use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\Document;
+use App\Models\Risk;
 use App\Models\Section;
 use App\Models\User;
 use App\Services\DemoProvisioner;
@@ -60,6 +61,29 @@ class DemoWorkspaceTest extends TestCase
         // Nothing leaked into another tenant, and every log row is stamped correctly.
         $this->assertSame(0, Document::withoutGlobalScopes()->where('company_id', $other->id)->count());
         $this->assertSame(0, ActivityLog::withoutGlobalScopes()->whereNull('company_id')->count());
+    }
+
+    public function test_demo_is_document_management_only(): void
+    {
+        Company::factory()->create(); // the host (FCU) company always owns id 1
+        $company = $this->demo();
+
+        $this->assertSame(0, Risk::withoutGlobalScopes()->where('company_id', $company->id)->count());
+        $this->assertDatabaseMissing('risk_matrix_settings', ['company_id' => $company->id]);
+
+        $this->actingAs($this->persona($company, 'Admin'));
+
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Risk Management');
+        foreach (['risk.index', 'risk.dashboard', 'risk.create', 'risk.matrix-settings.edit', 'soar.index'] as $route) {
+            $this->get(route($route))->assertRedirect()->assertSessionHasErrors('demo');
+        }
+    }
+
+    public function test_fcu_staff_still_see_risk_management(): void
+    {
+        $this->actingAs(User::factory()->create(['company_id' => Company::factory()->create()->id]));
+
+        $this->get(route('dashboard'))->assertOk()->assertSee('Risk Management');
     }
 
     public function test_provisioning_inside_a_logged_in_request_still_stamps_the_demo_company(): void

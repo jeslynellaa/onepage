@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Str;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Company extends Model
 {
@@ -48,7 +48,22 @@ class Company extends Model
     {
         return $this->hasMany(ActivityLog::class);
     }
-    
+
+    public function risks(): HasMany
+    {
+        return $this->hasMany(Risk::class);
+    }
+
+    public function riskMatrixSetting()
+    {
+        return $this->hasOne(RiskMatrixSetting::class);
+    }
+
+    public function soarEntries(): HasMany
+    {
+        return $this->hasMany(SoarEntry::class);
+    }
+
     public function clientUsers(): HasMany
     {
         return $this->hasMany(ClientUser::class);
@@ -139,5 +154,4 @@ class Company extends Model
 
         return $slug;
     }
-
 }

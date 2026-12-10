@@ -15,8 +15,13 @@ use App\Http\Controllers\FormsManualController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MsManualController;
+use App\Http\Controllers\RiskController;
+use App\Http\Controllers\RiskDashboardController;
+use App\Http\Controllers\RiskExportController;
+use App\Http\Controllers\RiskMatrixSettingController;
 use App\Http\Controllers\SectionsController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SoarController;
 use App\Http\Controllers\SupportDocumentController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -151,6 +156,40 @@ Route::middleware(['auth', 'active-account', 'nocache', 'client-context', 'demo-
     Route::get('/documents/forms/section/{code}/revision-history', [FormsManualController::class, 'revisionHistory'])->name('document.forms.rev_history');
     Route::delete('/documents/forms/{doc}/destroy', [FormsManualController::class, 'destroy'])->name('document.forms.destroy');
     Route::get('section/form/documents', [FormsManualController::class, 'getFormsSectionDocuments']);
+
+    // Risk Management is for FCU's own space only for now (see the risk-module gate).
+    Route::middleware('can:risk-module')->group(function () {
+        // ===== Risk Management Routes =====
+        Route::get('/risk-management', [RiskController::class, 'index'])->name('risk.index');
+        Route::get('/risk-management/dashboard', [RiskDashboardController::class, 'index'])->name('risk.dashboard');
+        Route::get('/risk-management/create', [RiskController::class, 'create'])->name('risk.create');
+        Route::post('/risk-management', [RiskController::class, 'store'])->name('risk.store');
+        Route::get('/risk-management/export/pdf', [RiskExportController::class, 'pdfRegister'])->name('risk.export.pdf');
+        Route::get('/risk-management/export/csv', [RiskExportController::class, 'csv'])->name('risk.export.csv');
+
+        Route::get('/risk-management/{risk}', [RiskController::class, 'show'])->name('risk.show');
+        Route::get('/risk-management/{risk}/edit', [RiskController::class, 'edit'])->name('risk.edit');
+        Route::put('/risk-management/{risk}', [RiskController::class, 'update'])->name('risk.update');
+        Route::delete('/risk-management/{risk}', [RiskController::class, 'destroy'])->name('risk.destroy');
+        Route::get('/risk-management/{risk}/history', [RiskController::class, 'history'])->name('risk.history');
+        Route::get('/risk-management/{risk}/export/pdf', [RiskExportController::class, 'pdfSingle'])->name('risk.export.pdf.single');
+
+        Route::post('/risk-management/{risk}/assessments', [RiskController::class, 'storeAssessment'])->name('risk.assessments.store');
+        Route::post('/risk-management/{risk}/treatments', [RiskController::class, 'storeTreatment'])->name('risk.treatments.store');
+        Route::put('/risk-management/{risk}/treatments/{treatment}/status', [RiskController::class, 'updateTreatmentStatus'])->name('risk.treatments.status');
+        Route::put('/risk-management/{risk}/treatments/{treatment}/verify', [RiskController::class, 'verifyTreatment'])->name('risk.treatments.verify');
+        Route::put('/risk-management/{risk}/close', [RiskController::class, 'close'])->name('risk.close');
+
+        Route::get('/risk-management-matrix-settings', [RiskMatrixSettingController::class, 'edit'])->name('risk.matrix-settings.edit');
+        Route::put('/risk-management-matrix-settings', [RiskMatrixSettingController::class, 'update'])->name('risk.matrix-settings.update');
+
+        // ===== SOAR Routes =====
+        Route::get('/soar', [SoarController::class, 'index'])->name('soar.index');
+        Route::post('/soar', [SoarController::class, 'store'])->name('soar.store');
+        Route::put('/soar/{soar}', [SoarController::class, 'update'])->name('soar.update');
+        Route::delete('/soar/{soar}', [SoarController::class, 'destroy'])->name('soar.destroy');
+        Route::post('/soar/{soar}/generate-risk', [SoarController::class, 'generateRisk'])->name('soar.generateRisk');
+    });
 
     // Profile Routes
     Route::get('/profie/{user}/edit', [UserController::class, 'profile'])->name('profile.edit');

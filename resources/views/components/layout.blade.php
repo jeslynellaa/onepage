@@ -93,6 +93,24 @@
           <div x-show="collapsed && showTooltip" class="fixed left-13 ml-3 px-2 py-1 text-sm bg-[#0B1020] text-white rounded-lg shadow-lg whitespace-nowrap z-[9999]">Documents</div>
         </a>
 
+        <!-- RISK MANAGEMENT (FCU's own space only until the module is released) -->
+        @can('risk-module')
+        <a href="{{ route('risk.index') }}" x-data="{ showTooltip: false }"
+          @mouseenter="showTooltip = true"
+          @mouseleave="showTooltip = false"
+          class="relative flex h-10 items-center px-4 py-2 rounded-2xl transition-colors duration-300
+            {{ request()->routeIs('risk.*', 'soar.*')
+              ? 'bg-white/10 text-white'
+              : 'text-white/55 hover:text-white hover:bg-white/5'
+          }}"
+            :class="collapsed ? 'justify-center w-10' : 'w-full'"
+        >
+          <i class="fa-solid fa-triangle-exclamation text-lg {{ request()->routeIs('risk.*', 'soar.*') ? 'text-[#3DE0C8]' : '' }}"></i>
+          <span x-show="!collapsed" class="ml-3 text-[14px] font-medium">Risk Management</span>
+          <div x-show="collapsed && showTooltip" class="fixed left-13 ml-3 px-2 py-1 text-sm bg-[#0B1020] text-white rounded-lg shadow-lg whitespace-nowrap z-[9999]">Risk Management</div>
+        </a>
+        @endcan
+
         <!-- SETTINGS -->
         <a href="{{ route('settings.index') }}" x-data="{ showTooltip: false }"
           @mouseenter="showTooltip = true"

@@ -37,6 +37,11 @@ class ActivityLog extends Model
                 ->where('document_type', 'form');
     }
 
+    public function risk() {
+        return $this->belongsTo(Risk::class, 'document_id')
+                ->where('document_type', 'risk');
+    }
+
     public function user() {
         return $this->belongsTo(User::class, 'user_id');
     }

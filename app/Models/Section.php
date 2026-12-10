@@ -26,7 +26,11 @@ class Section extends Model
     public function forms() {
         return $this->hasMany(Form::class);
     }
-    
+
+    public function risks() {
+        return $this->hasMany(Risk::class);
+    }
+
     public function processOwner() {
         return $this->belongsTo(User::class, 'process_owner_id');
     }
