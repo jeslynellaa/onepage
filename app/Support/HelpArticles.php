@@ -29,6 +29,11 @@ class HelpArticles
                 'summary' => 'What each status means, who acts on it, and what happens next.',
                 'icon' => 'fa-route',
             ],
+            'create-system-procedure' => [
+                'title' => 'Create a System Procedure',
+                'summary' => 'For process owners: fill in the details, add the steps, and save it as a draft.',
+                'icon' => 'fa-file-circle-plus',
+            ],
             'send-for-review' => [
                 'title' => 'Send a System Procedure for review',
                 'summary' => 'For process owners: submit a draft, and revise it if it\'s sent back.',
