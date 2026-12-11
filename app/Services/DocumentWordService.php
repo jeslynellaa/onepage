@@ -119,9 +119,9 @@ class DocumentWordService
 
         $rows = [
             'Section No.:' => $doc->section?->section_number,
-            'Revision No.:' => $doc->revision_number ?? '-',
+            'Revision No.:' => $doc->isIssued() ? ($doc->revision_number ?? '-') : '-',
             'Document No.:' => $doc->code,
-            'Effective Date:' => $doc->effective_date ? date('m/d/Y', strtotime($doc->effective_date)) : '-',
+            'Effective Date:' => $doc->isIssued() && $doc->effective_date ? date('m/d/Y', strtotime($doc->effective_date)) : '-',
             'Page Number:' => null,
         ];
 

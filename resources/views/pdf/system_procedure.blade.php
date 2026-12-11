@@ -285,7 +285,7 @@
                 </tr>
                 <tr>
                     <td class="label_cell">Revision No.:</td>
-                    <td class="data_cell">{{ $doc->revision_number ?? "-" }}</td>
+                    <td class="data_cell">{{ $doc->isIssued() ? ($doc->revision_number ?? "-") : "-" }}</td>
                 </tr>
                 <tr>
                     <td class="label_cell">Document No.:</td>
@@ -293,7 +293,7 @@
                 </tr>
                 <tr>
                     <td class="label_cell">Effective Date:</td>
-                    <td class="data_cell">{{ $doc->effective_date ? date("m/d/Y", strtotime($doc->effective_date)) : "-"}}</td>
+                    <td class="data_cell">{{ $doc->isIssued() && $doc->effective_date ? date("m/d/Y", strtotime($doc->effective_date)) : "-" }}</td>
                 </tr>
                 <tr>
                     <td class="label_cell">Page Number:</td>

@@ -256,6 +256,25 @@ class SystemProcedureWordExportTest extends TestCase
         $this->assertStringNotContainsString('w:fill', $export['header']);
     }
 
+    public function test_header_shows_revision_and_effective_date_only_once_issued(): void
+    {
+        $this->doc->update(['status' => 'Draft', 'revision_number' => '0', 'effective_date' => '2026-03-01']);
+        $draft = $this->headerText();
+        $this->assertStringContainsString('Revision No.: -', $draft);
+        $this->assertStringContainsString('Effective Date: -', $draft);
+
+        $this->doc->update(['status' => 'Active', 'revision_number' => '3']);
+        $active = $this->headerText();
+        $this->assertStringContainsString('Revision No.: 3', $active);
+        $this->assertStringContainsString('Effective Date: 03/01/2026', $active);
+    }
+
+    /** The Word header's text, one space between runs, so a label reads next to its value. */
+    private function headerText(): string
+    {
+        return trim(preg_replace('/\s+/', ' ', preg_replace('/<[^>]+>/', ' ', $this->export()['header'])));
+    }
+
     public function test_control_characters_from_pasted_text_dont_corrupt_the_file(): void
     {
         $this->addStep("Pasted\x0B text\x01 here", '<p>Note with stray '."\x0C".'characters</p>');

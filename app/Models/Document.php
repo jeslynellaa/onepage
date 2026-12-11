@@ -62,6 +62,17 @@ class Document extends Model
     }
 
     /**
+     * Whether this revision has been issued (it is or was in force). Only then do the revision
+     * number and effective date print in the document header. Before that the revision number
+     * isn't settled (it's worked out at approval), and older drafts may still carry values
+     * from the create form, so neither column can be relied on for an unissued revision.
+     */
+    public function isIssued(): bool
+    {
+        return in_array($this->status, ['Active', 'Superseded'], true);
+    }
+
+    /**
      * Who prepared, reviewed and approved this revision. Each one is the user on the workflow log
      * entry for that step, not the section's current role holder, so reassigning a section's
      * roles later doesn't change the names and signatures on documents already signed. A step
